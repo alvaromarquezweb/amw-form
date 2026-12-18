@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v1.0.1 to publish a release with <repository>.zip attached.
+# Push a tag such as v1.0.1 (or publish a release from the web) to get <repository>.zip attached.
 # AMW Core installs that zip, so the folder inside must be named like the repository.
 on:
   push:
@@ -37,4 +37,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SLUG="${GITHUB_REPOSITORY#*/}"
-          gh release create "$GITHUB_REF_NAME" "$SLUG.zip" --title "$GITHUB_REF_NAME" --generate-notes
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$SLUG.zip" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$SLUG.zip" --title "$GITHUB_REF_NAME" --generate-notes
+          fi

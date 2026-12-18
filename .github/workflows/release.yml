@@ -1,0 +1,40 @@
+name: Release
+
+# Push a tag such as v1.0.1 to publish a release with <repository>.zip attached.
+# AMW Core installs that zip, so the folder inside must be named like the repository.
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches the plugin version
+        run: |
+          SLUG="${GITHUB_REPOSITORY#*/}"
+          VERSION=$(grep -m1 -E '^[[:space:]]*\*[[:space:]]*Version:' "$SLUG.php" | sed -E 's/.*Version:[[:space:]]*//' | tr -d '[:space:]')
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match the plugin version $VERSION."
+            exit 1
+          fi
+
+      - name: Build the zip
+        run: |
+          SLUG="${GITHUB_REPOSITORY#*/}"
+          mkdir -p "/tmp/build/$SLUG"
+          rsync -a --exclude='.git' --exclude='.github' --exclude='.gitignore' ./ "/tmp/build/$SLUG/"
+          (cd /tmp/build && zip -rq "$GITHUB_WORKSPACE/$SLUG.zip" "$SLUG")
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SLUG="${GITHUB_REPOSITORY#*/}"
+          gh release create "$GITHUB_REF_NAME" "$SLUG.zip" --title "$GITHUB_REF_NAME" --generate-notes

@@ -2,8 +2,8 @@
 /**
  * Plugin Name: AMW Form
  * Plugin URI:  https://alvaromarquezweb.com
- * Description: Lightweight, configurable contact form with starter presets, JSON import/export and optional anti-spam check (simple sum or Cloudflare Turnstile). One form per site. Configurable from the AMW menu → AMW Form.
- * Version:     1.0.0
+ * Description: Lightweight, configurable contact form with several forms, starter presets, optional auto-reply, JSON import/export and optional anti-spam check (simple sum or Cloudflare Turnstile). Configurable from the AMW menu → AMW Form.
+ * Version:     1.0.1
  * Update URI:  https://github.com/alvaromarquezweb/amw-form
  * Author:      Álvaro Márquez Díaz
  * Author URI:  https://alvaromarquezweb.com

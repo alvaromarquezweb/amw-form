@@ -10,7 +10,54 @@
 	var cfg  = window.amwForm || { ajaxUrl: '', i18n: {} };
 	var i18n = cfg.i18n || {};
 
+	// Where the visitor came from. Kept in sessionStorage (no cookie, gone when the tab closes) and sent
+	// with the form so it can be added to the email. Only runs when the setting is on.
+	var UTM_KEYS = [ 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content' ];
+
+	function readOrigin() {
+		var key   = 'amw_form_origin';
+		var store = {};
+		try { store = JSON.parse( window.sessionStorage.getItem( key ) || '{}' ) || {}; } catch ( e ) { store = {}; }
+
+		// First page of the visit: its address (without query string) and the referring site.
+		if ( ! store.landing ) {
+			store.landing = window.location.protocol + '//' + window.location.host + window.location.pathname;
+			try {
+				var host = document.referrer ? new window.URL( document.referrer ).hostname : '';
+				if ( host && host !== window.location.hostname ) { store.ref = host; }
+			} catch ( e ) { /* unreadable referrer */ }
+		}
+
+		// A new campaign replaces the previous one.
+		if ( window.URLSearchParams ) {
+			var params = new window.URLSearchParams( window.location.search );
+			var fresh  = UTM_KEYS.some( function ( k ) { return !! params.get( k ); } );
+			if ( fresh ) {
+				UTM_KEYS.forEach( function ( k ) {
+					var v = params.get( k );
+					if ( v ) { store[ k ] = v.slice( 0, 100 ); } else { delete store[ k ]; }
+				} );
+			}
+		}
+
+		try { window.sessionStorage.setItem( key, JSON.stringify( store ) ); } catch ( e ) { /* storage blocked */ }
+		return store;
+	}
+
+	function addOrigin( form ) {
+		if ( ! cfg.origin ) { return; }
+		var data = readOrigin();
+		Object.keys( data ).forEach( function ( k ) {
+			var input = document.createElement( 'input' );
+			input.type  = 'hidden';
+			input.name  = 'amw_o[' + k + ']';
+			input.value = data[ k ];
+			form.appendChild( input );
+		} );
+	}
+
 	function init( form ) {
+		addOrigin( form );
 		var root     = form.closest( '.amw-form' );
 		var status   = root.querySelector( '.amw-form__status' );
 		var button   = form.querySelector( '.amw-form__submit' );

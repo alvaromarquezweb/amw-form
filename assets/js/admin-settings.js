@@ -11,7 +11,12 @@
 	$( function() {
 
 		// ── Colour fields: WordPress Iris picker (type or paste a hex; clear = preset default) ──
-		$( '.amw-color-field' ).wpColorPicker();
+		// A failure here must never stop the field editor below from working.
+		try {
+			$( '.amw-color-field' ).wpColorPicker();
+		} catch ( err ) {
+			window.console && window.console.error( 'AMW Form: colour picker failed', err );
+		}
 
 		// ── Field editor ──
 		var $list     = $( '#amw-fields-list' );
@@ -74,12 +79,64 @@
 			$row.find( '.amw-f-label' ).trigger( 'focus' );
 		} );
 
-		// ── Field presets: replace the editor rows (saved only when the user saves) ──
-		$( '.amw-field-preset' ).on( 'click', function( e ) {
+		// ── Form switcher and "New form" in the save bar ──
+		$( '#amw-form-switch' ).on( 'change', function() {
+			window.location.href = this.value;
+		} );
+		$( '.amw-formbar__toggle' ).on( 'click', function() {
+			var $create = $( '.amw-formbar__create' ), open = $create.prop( 'hidden' );
+			$create.prop( 'hidden', ! open );
+			$( this ).attr( 'aria-expanded', open ? 'true' : 'false' );
+			if ( open ) { $create.find( 'input' ).trigger( 'focus' ); }
+		} );
+
+		// ── Copy a shortcode ──
+		$( '.amw-copy' ).on( 'click', function( e ) {
 			e.preventDefault();
-			var fields = L.presets[ $( this ).data( 'preset' ) ];
-			if ( ! fields ) { return; }
-			if ( rowCount() && ! window.confirm( L.confirmPreset ) ) { return; }
+			var $btn = $( this ), text = $btn.data( 'copy' ), label = $btn.text();
+			var done = function() {
+				$btn.text( $btn.data( 'done' ) );
+				window.setTimeout( function() { $btn.text( label ); }, 1500 );
+			};
+			if ( window.navigator.clipboard && window.navigator.clipboard.writeText ) {
+				window.navigator.clipboard.writeText( text ).then( done );
+				return;
+			}
+			var $tmp = $( '<textarea readonly>' ).val( text ).css( { position: 'fixed', opacity: 0 } ).appendTo( 'body' );
+			$tmp[0].select();
+			try { document.execCommand( 'copy' ); done(); } catch ( err ) { /* nothing to do */ }
+			$tmp.remove();
+		} );
+
+		// ── Field presets: replace the editor rows (saved only when the user saves) ──
+		// The preset travels in the button itself (data-fields). Confirmation is inline instead of a
+		// native dialog, so a browser that blocks dialogs cannot make the buttons look dead.
+		var armed = null, armTimer = null;
+		function disarm() {
+			armed = null;
+			window.clearTimeout( armTimer );
+			var $note = $( '.amw-preset-note' );
+			$note.text( $note.data( 'default' ) ).css( 'color', '' );
+		}
+		$( document ).on( 'click', '.amw-field-preset', function( e ) {
+			e.preventDefault();
+			var $btn   = $( this );
+			var fields = $btn.data( 'fields' );
+			if ( ! fields || 'object' !== typeof fields ) {
+				fields = ( L.presets || {} )[ $btn.data( 'preset' ) ];
+			}
+			if ( ! fields ) {
+				window.console && window.console.error( 'AMW Form: preset data missing', $btn.data( 'preset' ) );
+				return;
+			}
+			if ( rowCount() && armed !== this ) {
+				disarm();
+				armed = this;
+				$( '.amw-preset-note' ).text( L.confirmPreset ).css( 'color', '#b32d2e' );
+				armTimer = window.setTimeout( disarm, 7000 );
+				return;
+			}
+			disarm();
 			$list.empty();
 			$.each( fields, function( _, f ) { $list.append( newRow( f ) ); } );
 		} );

@@ -65,7 +65,8 @@
 	line-height: 1.4;
 	cursor: pointer;
 }
-.amw-form__check input[type="checkbox"] {
+.amw-form__check input[type="checkbox"],
+.amw-form__check input[type="radio"] {
 	flex: 0 0 auto;
 	width: 18px;
 	height: 18px;
@@ -73,6 +74,20 @@
 }
 .amw-form__check a {
 	text-decoration: underline;
+}
+/* Radio buttons: a fieldset with one check-style row per option. */
+.amw-form__group {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.amw-form__group legend {
+	padding: 0;
+	margin: 0 0 4px;
 }
 .amw-form__actions {
 	display: flex;
@@ -217,7 +232,8 @@
 	font-weight: 400;
 	color: var(--amw-muted);
 }
-.amw-form--minimal .amw-form__check input[type="checkbox"] {
+.amw-form--minimal .amw-form__check input[type="checkbox"],
+.amw-form--minimal .amw-form__check input[type="radio"] {
 	width: 16px;
 	height: 16px;
 	margin: 2px 0 0;
@@ -280,7 +296,8 @@
 	background: #1c1c1c;
 	color: #fafafa;
 }
-.amw-form--dark .amw-form__check input[type="checkbox"] {
+.amw-form--dark .amw-form__check input[type="checkbox"],
+.amw-form--dark .amw-form__check input[type="radio"] {
 	accent-color: var(--amw-accent);
 }
 .amw-form--dark .amw-form__check a {
@@ -330,7 +347,8 @@
 	background: #1a1a1a;
 	color: #f1f1f1;
 }
-.amw-form--retro .amw-form__check input[type="checkbox"] {
+.amw-form--retro .amw-form__check input[type="checkbox"],
+.amw-form--retro .amw-form__check input[type="radio"] {
 	accent-color: var(--amw-accent);
 }
 .amw-form--retro .amw-form__check a {

@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 const AMW_FORM_OPTION     = 'amw_form_options';
+const AMW_FORM_LAST_ERROR = 'amw_form_last_error'; // Last failed send: time + mailer message (no message content).
 const AMW_FORM_MAX_FIELDS = 30;
 
 /**
@@ -26,13 +27,22 @@ function amw_form_field_types() {
     return [
         'text'     => __( 'Text', 'amw-form' ),
         'email'    => __( 'Email', 'amw-form' ),
+        'url'      => __( 'Web address', 'amw-form' ),
         'tel'      => __( 'Phone', 'amw-form' ),
         'number'   => __( 'Number', 'amw-form' ),
         'date'     => __( 'Date', 'amw-form' ),
         'select'   => __( 'Dropdown', 'amw-form' ),
+        'radio'    => __( 'Radio buttons', 'amw-form' ),
         'textarea' => __( 'Textarea', 'amw-form' ),
         'checkbox' => __( 'Checkbox', 'amw-form' ),
     ];
+}
+
+/**
+ * Types that offer a list of options (one per line, optionally with a recipient).
+ */
+function amw_form_is_choice_type( $type ) {
+    return in_array( $type, [ 'select', 'radio' ], true );
 }
 
 /**
@@ -151,14 +161,26 @@ function amw_form_field_presets() {
  * Keys that are NOT exported/imported (site specific or secret).
  */
 function amw_form_local_only_keys() {
-    return [ 'to_email', 'redirect_url', 'turnstile_site_key', 'turnstile_secret', 'delete_on_uninstall' ];
+    return [ 'to_email', 'redirect_url', 'turnstile_site_key', 'turnstile_secret', 'ip_header', 'forms' ];
+}
+
+/**
+ * Whether a field holds the visitor's name: autocomplete, shorter limit and the name in Reply-To.
+ * Matches the usual ids in English and Spanish; extend it with the amw_form_name_field_ids filter.
+ */
+function amw_form_is_name_field( $field ) {
+    if ( ! in_array( $field['type'], [ 'text' ], true ) ) {
+        return false;
+    }
+    $ids = (array) apply_filters( 'amw_form_name_field_ids', [ 'name', 'full-name', 'your-name', 'nombre', 'nombre-completo', 'nombre-y-apellidos' ] );
+    return in_array( $field['id'], $ids, true );
 }
 
 /**
  * Text options that fall back to their default when left empty.
  */
 function amw_form_fallback_keys() {
-    return [ 'subject', 'button_text', 'success_message', 'error_message', 'consent_label', 'privacy_link_text' ];
+    return [ 'subject', 'button_text', 'success_message', 'error_message', 'consent_label', 'privacy_link_text', 'autoreply_subject', 'autoreply_message' ];
 }
 
 function amw_form_defaults() {
@@ -173,6 +195,10 @@ function amw_form_defaults() {
         'success_message'     => __( 'Thank you! Your message has been sent.', 'amw-form' ),
         'error_message'       => __( 'Sorry, your message could not be sent. Please try again later.', 'amw-form' ),
         'redirect_url'        => '', // empty = show the success message in place
+        'autoreply'           => '0', // automatic reply to the visitor (needs an email field)
+        'autoreply_subject'   => __( 'We have received your message', 'amw-form' ),
+        'autoreply_message'   => __( "Hello {name},\n\nThank you for contacting {site_name}. We have received your message and will get back to you as soon as possible.\n\nThis is an automatic reply.", 'amw-form' ),
+        'include_origin'      => '1', // add landing page, campaign and referrer to the email
         // Privacy consent (always shown and required).
         'consent_label'       => __( 'I have read and accept the', 'amw-form' ),
         'privacy_link_text'   => __( 'privacy policy', 'amw-form' ),
@@ -185,22 +211,67 @@ function amw_form_defaults() {
         'radius'              => '',
         'custom_css'          => '',
         // Anti-spam.
+        'honeypot'            => '1', // hidden bait field
         'captcha'             => 'none', // none | math | turnstile
         'turnstile_on'        => '0',
         'turnstile_site_key'  => '',
         'turnstile_secret'    => '',
-        // Uninstall.
-        'delete_on_uninstall' => '0',
+        'forms'               => [], // Extra forms: slug => [ name + the per-form keys ].
+        'ip_header'           => '', // '' = REMOTE_ADDR, 'cf' = CF-Connecting-IP, 'xff' = X-Forwarded-For
     ];
 }
 
 /**
- * Returns the saved options merged over the defaults.
+ * Keys that belong to each form (the rest of the settings is shared by all forms).
  */
-function amw_form_get_options() {
+function amw_form_form_keys() {
+    return [ 'fields', 'to_email', 'subject', 'button_text', 'success_message', 'error_message', 'redirect_url', 'autoreply', 'autoreply_subject', 'autoreply_message' ];
+}
+
+/**
+ * Extra forms: slug => name.
+ */
+function amw_form_forms_list() {
+    $saved = get_option( AMW_FORM_OPTION, [] );
+    $list  = [];
+    if ( is_array( $saved ) && ! empty( $saved['forms'] ) && is_array( $saved['forms'] ) ) {
+        foreach ( $saved['forms'] as $slug => $form ) {
+            if ( is_array( $form ) ) {
+                $list[ (string) $slug ] = isset( $form['name'] ) ? (string) $form['name'] : (string) $slug;
+            }
+        }
+    }
+    return $list;
+}
+
+/**
+ * Returns the saved options merged over the defaults. With a form slug, the per-form keys
+ * (fields, recipient, texts, thank-you page) are those of that extra form.
+ * Adds form_id and form_name ('' for the main form).
+ */
+function amw_form_get_options( $form = '' ) {
     $defaults = amw_form_defaults();
     $saved    = get_option( AMW_FORM_OPTION, [] );
-    $opts     = wp_parse_args( is_array( $saved ) ? $saved : [], $defaults );
+    $saved    = is_array( $saved ) ? $saved : [];
+
+    if ( '' !== $form && isset( $saved['forms'][ $form ] ) && is_array( $saved['forms'][ $form ] ) ) {
+        $extra = $saved['forms'][ $form ];
+        foreach ( amw_form_form_keys() as $key ) {
+            if ( array_key_exists( $key, $extra ) ) {
+                $saved[ $key ] = $extra[ $key ];
+            } elseif ( 0 === strpos( $key, 'autoreply' ) ) {
+                unset( $saved[ $key ] ); // A form saved before the auto-reply existed does not inherit the main form's.
+            }
+        }
+        $name = isset( $extra['name'] ) ? (string) $extra['name'] : $form;
+    } else {
+        $form = '';
+        $name = '';
+    }
+
+    $opts = wp_parse_args( $saved, $defaults );
+    $opts['form_id']   = $form;
+    $opts['form_name'] = $name;
 
     foreach ( amw_form_fallback_keys() as $key ) {
         if ( '' === trim( (string) $opts[ $key ] ) ) {
@@ -211,6 +282,29 @@ function amw_form_get_options() {
         $opts['fields'] = $defaults['fields'];
     }
     return $opts;
+}
+
+/**
+ * Splits one dropdown line into its label and its optional recipients.
+ * Syntax: "Support | help@example.com" or "Sales | a@example.com, b@example.com".
+ * The part after the last bar only counts as recipients when every item is a valid email.
+ *
+ * @return array { label: string, to: string }
+ */
+function amw_form_parse_choice( $line ) {
+    $line = trim( (string) $line );
+    $pos  = strrpos( $line, '|' );
+
+    if ( false !== $pos ) {
+        $label = trim( substr( $line, 0, $pos ) );
+        $parts = array_map( 'trim', explode( ',', substr( $line, $pos + 1 ) ) );
+        $valid = array_filter( $parts, 'is_email' );
+
+        if ( '' !== $label && $parts && count( $valid ) === count( $parts ) ) {
+            return [ 'label' => $label, 'to' => implode( ', ', array_map( 'sanitize_email', $valid ) ) ];
+        }
+    }
+    return [ 'label' => $line, 'to' => '' ];
 }
 
 /**
@@ -253,9 +347,14 @@ function amw_form_sanitize_fields( $raw ) {
         $used[ $id ] = true;
 
         $options = '';
-        if ( 'select' === $type ) {
+        if ( amw_form_is_choice_type( $type ) ) {
             $lines = preg_split( '/\r\n|\r|\n/', amw_form_str( $row, 'options' ) );
             $lines = array_filter( array_map( 'sanitize_text_field', $lines ), 'strlen' );
+            // Keep a recipient only when it is a valid email list; otherwise the line is just a label.
+            $lines = array_map( function ( $line ) {
+                $choice = amw_form_parse_choice( $line );
+                return '' !== $choice['to'] ? $choice['label'] . ' | ' . $choice['to'] : $choice['label'];
+            }, $lines );
             $options = implode( "\n", $lines );
         }
 
@@ -266,7 +365,7 @@ function amw_form_sanitize_fields( $raw ) {
             'placeholder' => sanitize_text_field( amw_form_str( $row, 'placeholder' ) ),
             'required'    => '1' === amw_form_str( $row, 'required' ) ? '1' : '0',
             'options'     => $options,
-            'subject'     => ( '1' === amw_form_str( $row, 'subject' ) && in_array( $type, [ 'text', 'select' ], true ) && ! $has_subject ) ? '1' : '0',
+            'subject'     => ( '1' === amw_form_str( $row, 'subject' ) && in_array( $type, [ 'text', 'select', 'radio' ], true ) && ! $has_subject ) ? '1' : '0',
         ];
         if ( '1' === $out[ count( $out ) - 1 ]['subject'] ) {
             $has_subject = true; // Only one field can feed the email subject.
@@ -276,10 +375,57 @@ function amw_form_sanitize_fields( $raw ) {
 }
 
 /**
- * Sanitise callback for register_setting().
- * Receives already-unslashed data (options.php and the import handler unslash it).
+ * Creates an extra form as a copy of the main one (fields, recipient and texts). Returns its slug, or '' on failure.
  */
-function amw_form_sanitize_options( $input ) {
+function amw_form_create_form( $name ) {
+    $name = sanitize_text_field( $name );
+    $slug = sanitize_key( sanitize_title( $name ) );
+    if ( '' === $name || '' === $slug || 'default' === $slug ) {
+        return '';
+    }
+    $saved = get_option( AMW_FORM_OPTION, [] );
+    $saved = is_array( $saved ) ? $saved : [];
+    $forms = ( isset( $saved['forms'] ) && is_array( $saved['forms'] ) ) ? $saved['forms'] : [];
+
+    $base = $slug;
+    $n    = 2;
+    while ( isset( $forms[ $slug ] ) || 'default' === $slug ) {
+        $slug = $base . '-' . $n++;
+    }
+
+    $main  = amw_form_get_options();
+    $new   = [ 'name' => $name ];
+    foreach ( amw_form_form_keys() as $key ) {
+        $new[ $key ] = $main[ $key ];
+    }
+    $forms[ $slug ] = $new;
+    $saved['forms'] = $forms;
+
+    // Written straight to the database: the sanitiser is for the settings form only.
+    remove_all_filters( 'sanitize_option_' . AMW_FORM_OPTION );
+    update_option( AMW_FORM_OPTION, $saved );
+    return $slug;
+}
+
+/**
+ * Deletes an extra form. The main form cannot be deleted.
+ */
+function amw_form_delete_form( $slug ) {
+    $saved = get_option( AMW_FORM_OPTION, [] );
+    if ( ! is_array( $saved ) || ! isset( $saved['forms'][ $slug ] ) ) {
+        return false;
+    }
+    unset( $saved['forms'][ $slug ] );
+    remove_all_filters( 'sanitize_option_' . AMW_FORM_OPTION );
+    update_option( AMW_FORM_OPTION, $saved );
+    return true;
+}
+
+/**
+ * Sanitises the settings of ONE form: fields, recipient, texts and thank-you page.
+ * Shared by the main form and the extra forms.
+ */
+function amw_form_sanitize_form( $input ) {
     $defaults = amw_form_defaults();
     $input    = is_array( $input ) ? $input : [];
     $clean    = [];
@@ -289,16 +435,19 @@ function amw_form_sanitize_options( $input ) {
         $clean['fields'] = $defaults['fields'];
     }
 
-    // Email.
     $to = sanitize_text_field( amw_form_str( $input, 'to_email' ) );
     // Allow several recipients separated by commas; keep only valid addresses.
     $addresses = array_filter( array_map( 'sanitize_email', array_map( 'trim', explode( ',', $to ) ) ), 'is_email' );
     $clean['to_email'] = implode( ', ', $addresses );
 
-    foreach ( [ 'subject', 'button_text', 'success_message', 'error_message', 'consent_label', 'privacy_link_text' ] as $key ) {
+    foreach ( [ 'subject', 'button_text', 'success_message', 'error_message' ] as $key ) {
         $clean[ $key ] = sanitize_text_field( amw_form_str( $input, $key ) );
     }
-    $clean['privacy_url'] = esc_url_raw( trim( amw_form_str( $input, 'privacy_url' ) ) );
+
+    // Automatic reply to the visitor.
+    $clean['autoreply']         = ! empty( $input['autoreply'] ) ? '1' : '0';
+    $clean['autoreply_subject'] = sanitize_text_field( amw_form_str( $input, 'autoreply_subject' ) );
+    $clean['autoreply_message'] = sanitize_textarea_field( amw_form_str( $input, 'autoreply_message' ) );
 
     // Thank-you page: an http(s) URL or a path of this site ("/thanks/"). Protocol-relative URLs are refused.
     $redirect = trim( amw_form_str( $input, 'redirect_url' ) );
@@ -308,6 +457,38 @@ function amw_form_sanitize_options( $input ) {
         $redirect = '';
     }
     $clean['redirect_url'] = $redirect;
+
+    return $clean;
+}
+
+/**
+ * Sanitise callback for register_setting().
+ * Receives already-unslashed data (options.php and the import handler unslash it).
+ */
+function amw_form_sanitize_options( $input ) {
+    $defaults = amw_form_defaults();
+    $input    = is_array( $input ) ? $input : [];
+    $saved    = get_option( AMW_FORM_OPTION, [] );
+    $saved    = is_array( $saved ) ? $saved : [];
+    $forms    = ( isset( $saved['forms'] ) && is_array( $saved['forms'] ) ) ? $saved['forms'] : [];
+
+    // Saving an extra form: only that form changes, everything else stays as it is.
+    $edit = sanitize_key( amw_form_str( $input, 'edit_form' ) );
+    if ( '' !== $edit && isset( $forms[ $edit ] ) ) {
+        $posted = ( isset( $input['forms'][ $edit ] ) && is_array( $input['forms'][ $edit ] ) ) ? $input['forms'][ $edit ] : [];
+        $forms[ $edit ] = array_merge( [ 'name' => isset( $forms[ $edit ]['name'] ) ? $forms[ $edit ]['name'] : $edit ], amw_form_sanitize_form( $posted ) );
+        $saved['forms'] = $forms;
+        return $saved;
+    }
+
+    $clean = amw_form_sanitize_form( $input );
+    $clean['forms'] = $forms; // Extra forms are managed from the forms bar, never from this payload.
+
+    foreach ( [ 'consent_label', 'privacy_link_text' ] as $key ) {
+        $clean[ $key ] = sanitize_text_field( amw_form_str( $input, $key ) );
+    }
+    $clean['privacy_url'] = esc_url_raw( trim( amw_form_str( $input, 'privacy_url' ) ) );
+    $clean['include_origin'] = ! empty( $input['include_origin'] ) ? '1' : '0';
 
     // Look.
     $clean['labels_visible'] = ! empty( $input['labels_visible'] ) ? '1' : '0';
@@ -326,6 +507,8 @@ function amw_form_sanitize_options( $input ) {
     $clean['custom_css'] = wp_strip_all_tags( amw_form_str( $input, 'custom_css' ) );
 
     // Anti-spam.
+    $clean['honeypot'] = ! empty( $input['honeypot'] ) ? '1' : '0';
+
     // Extra check: none (default), simple sum, or Turnstile. Older settings only had "turnstile_on".
     $mode = amw_form_str( $input, 'captcha' );
     if ( ! in_array( $mode, [ 'none', 'math', 'turnstile' ], true ) ) {
@@ -338,7 +521,6 @@ function amw_form_sanitize_options( $input ) {
     // The secret key is never printed back in the settings page: an empty field keeps the saved
     // value, and the "remove" checkbox clears it.
     $posted_secret = trim( amw_form_str( $input, 'turnstile_secret' ) );
-    $saved         = get_option( AMW_FORM_OPTION, [] );
     $saved_secret  = ( is_array( $saved ) && isset( $saved['turnstile_secret'] ) && is_string( $saved['turnstile_secret'] ) ) ? $saved['turnstile_secret'] : '';
     if ( ! empty( $input['turnstile_secret_clear'] ) ) {
         $clean['turnstile_secret'] = '';
@@ -355,8 +537,8 @@ function amw_form_sanitize_options( $input ) {
         }
     }
 
-    // Uninstall.
-    $clean['delete_on_uninstall'] = ! empty( $input['delete_on_uninstall'] ) ? '1' : '0';
+    // Where the visitor IP is read from (only for the rate limit).
+    $clean['ip_header'] = in_array( amw_form_str( $input, 'ip_header' ), [ 'cf', 'xff' ], true ) ? $input['ip_header'] : '';
 
     return $clean;
 }
@@ -368,6 +550,17 @@ function amw_form_export_data() {
     $opts = amw_form_get_options();
     foreach ( amw_form_local_only_keys() as $key ) {
         unset( $opts[ $key ] );
+    }
+    unset( $opts['form_id'], $opts['form_name'] );
+    // The recipients of dropdown options are site specific too: export only the labels.
+    foreach ( $opts['fields'] as $i => $field ) {
+        if ( amw_form_is_choice_type( $field['type'] ) && '' !== $field['options'] ) {
+            $labels = array_map( function ( $line ) {
+                $choice = amw_form_parse_choice( $line );
+                return $choice['label'];
+            }, preg_split( '/\r\n|\r|\n/', $field['options'] ) );
+            $opts['fields'][ $i ]['options'] = implode( "\n", $labels );
+        }
     }
     return $opts;
 }
@@ -397,6 +590,9 @@ function amw_form_max_length( $field ) {
         case 'email':
             $max = 100;
             break;
+        case 'url':
+            $max = 200;
+            break;
         case 'tel':
             $max = 15;
             break;
@@ -404,7 +600,7 @@ function amw_form_max_length( $field ) {
             $max = 15;
             break;
         default:
-            $max = ( 'name' === $field['id'] ) ? 60 : 100;
+            $max = amw_form_is_name_field( $field ) ? 60 : 100;
     }
     return (int) apply_filters( 'amw_form_max_length', $max, $field );
 }

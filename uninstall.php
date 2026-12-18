@@ -1,8 +1,7 @@
 <?php
 /**
- * Uninstall AMW Form.
- * Deletes the plugin option (and the short-lived rate-limit transients) ONLY when
- * the "Delete all plugin settings when the plugin is deleted" checkbox is enabled.
+ * Uninstall AMW Form: removes the plugin settings, the last send error and the short-lived
+ * rate-limit counters and used-check marks. The form does not store messages, so there is nothing else.
  */
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
@@ -10,24 +9,19 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
- * Removes the plugin data of the current site, if the user asked for it.
+ * Removes the plugin data of the current site.
  */
 function amw_form_uninstall_site() {
-    $opts = get_option( 'amw_form_options' );
-
-    if ( ! is_array( $opts ) || empty( $opts['delete_on_uninstall'] ) || '1' !== (string) $opts['delete_on_uninstall'] ) {
-        return;
-    }
-
     delete_option( 'amw_form_options' );
+    delete_option( 'amw_form_last_error' );
 
     global $wpdb;
     // phpcs:disable WordPress.DB.DirectDatabaseQuery
     $wpdb->query(
         $wpdb->prepare(
             "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-            $wpdb->esc_like( '_transient_amw_form_rl_' ) . '%',
-            $wpdb->esc_like( '_transient_timeout_amw_form_rl_' ) . '%'
+            $wpdb->esc_like( '_transient_amw_form_' ) . '%',
+            $wpdb->esc_like( '_transient_timeout_amw_form_' ) . '%'
         )
     );
     // phpcs:enable WordPress.DB.DirectDatabaseQuery

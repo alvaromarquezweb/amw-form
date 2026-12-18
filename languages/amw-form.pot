@@ -1,0 +1,667 @@
+# Copyright (C) Álvaro Márquez Díaz
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: AMW Form 1.0.0\n"
+"Report-Msgid-Bugs-To: https://alvaromarquezweb.com\n"
+"POT-Creation-Date: 2026-11-14 12:00+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: amw-form\n"
+
+#: amw-form.php:59
+msgid "AMW Form needs AMW Core 1.0.0 or later, installed and active."
+msgstr ""
+
+#: includes/form.php:70
+msgid "Sending…"
+msgstr ""
+
+#: includes/form.php:71
+msgid "Connection error. Please check your connection and try again."
+msgstr ""
+
+#: includes/form.php:89
+msgid "Please fill in all the required fields correctly."
+msgstr ""
+
+#: includes/form.php:127
+msgid "Leave this field empty"
+msgstr ""
+
+#: includes/form.php:138
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: includes/form.php:221
+msgid "Country prefix"
+msgstr ""
+
+#: includes/form.php:259
+msgid "What is %1$d + %2$d?"
+msgstr ""
+
+#: includes/form.php:271
+msgid "Please solve the sum."
+msgstr ""
+
+#: includes/form.php:274 includes/form.php:279
+msgid "The check expired. Please try again."
+msgstr ""
+
+#: includes/form.php:282
+msgid "Wrong answer. Please try again."
+msgstr ""
+
+#: includes/form.php:363 includes/form.php:479
+msgid "Too many messages in a short time. Please try again later."
+msgstr ""
+
+#: includes/form.php:371
+msgid "Please wait a moment and send the form again."
+msgstr ""
+
+#: includes/form.php:379
+msgid "Please complete the anti-spam check."
+msgstr ""
+
+#: includes/form.php:391
+msgid "The anti-spam check failed. Please try again."
+msgstr ""
+
+#: includes/form.php:426
+msgid "This field is required."
+msgstr ""
+
+#: includes/form.php:435
+msgid "Enter a valid email address."
+msgstr ""
+
+#: includes/form.php:443
+msgid "Enter a valid phone number."
+msgstr ""
+
+#: includes/form.php:450
+msgid "Enter a valid number."
+msgstr ""
+
+#: includes/form.php:456
+msgid "Enter a valid date."
+msgstr ""
+
+#: includes/form.php:461
+msgid "Choose one of the options."
+msgstr ""
+
+#: includes/form.php:470
+msgid "You must accept the privacy policy."
+msgstr ""
+
+#: includes/form.php:474
+msgid "Please check the highlighted fields."
+msgstr ""
+
+#: includes/form.php:547
+msgid "Yes"
+msgstr ""
+
+#: includes/form.php:547
+msgid "No"
+msgstr ""
+
+#: includes/form.php:560
+msgid "Privacy policy accepted: yes"
+msgstr ""
+
+#: includes/form.php:561
+msgid "Sent from:"
+msgstr ""
+
+#: includes/options.php:27
+msgid "Text"
+msgstr ""
+
+#: includes/options.php:28 includes/options.php:75 includes/options.php:83
+msgid "Email"
+msgstr ""
+
+#: includes/options.php:29 includes/options.php:84 includes/options.php:106
+msgid "Phone"
+msgstr ""
+
+#: includes/options.php:30
+msgid "Number"
+msgstr ""
+
+#: includes/options.php:31
+msgid "Date"
+msgstr ""
+
+#: includes/options.php:32
+msgid "Dropdown"
+msgstr ""
+
+#: includes/options.php:33
+msgid "Textarea"
+msgstr ""
+
+#: includes/options.php:34
+msgid "Checkbox"
+msgstr ""
+
+#: includes/options.php:43
+msgid "Inherit from theme"
+msgstr ""
+
+#: includes/options.php:44
+msgid "Minimal"
+msgstr ""
+
+#: includes/options.php:45
+msgid "Dark"
+msgstr ""
+
+#: includes/options.php:46
+msgid "Retro Space"
+msgstr ""
+
+#: includes/options.php:72
+msgid "Basic contact"
+msgstr ""
+
+#: includes/options.php:74 includes/options.php:82 includes/options.php:104
+msgid "Name"
+msgstr ""
+
+#: includes/options.php:76 includes/options.php:98
+msgid "Message"
+msgstr ""
+
+#: includes/options.php:80
+msgid "Full contact"
+msgstr ""
+
+#: includes/options.php:84 includes/options.php:106
+msgid "Phone (optional)"
+msgstr ""
+
+#: includes/options.php:88
+msgid "Service"
+msgstr ""
+
+#: includes/options.php:90
+msgid "Choose a service"
+msgstr ""
+
+#: includes/options.php:92
+msgid "General enquiry"
+msgstr ""
+
+#: includes/options.php:93 includes/options.php:102
+msgid "Quote request"
+msgstr ""
+
+#: includes/options.php:94
+msgid "Support"
+msgstr ""
+
+#: includes/options.php:95
+msgid "Other / Not sure yet"
+msgstr ""
+
+#: includes/options.php:110 includes/options.php:112
+msgid "Project type"
+msgstr ""
+
+#: includes/options.php:114
+msgid "Website"
+msgstr ""
+
+#: includes/options.php:115
+msgid "Online shop"
+msgstr ""
+
+#: includes/options.php:116
+msgid "Branding / logo"
+msgstr ""
+
+#: includes/options.php:117
+msgid "Other"
+msgstr ""
+
+#: includes/options.php:120
+msgid "Desired deadline"
+msgstr ""
+
+#: includes/options.php:120
+msgid "Desired deadline (optional)"
+msgstr ""
+
+#: includes/options.php:121
+msgid "Project details"
+msgstr ""
+
+#: includes/options.php:125
+msgid "Review"
+msgstr ""
+
+#: includes/options.php:128
+msgid "Email (optional)"
+msgstr ""
+
+#: includes/options.php:132
+msgid "Rating"
+msgstr ""
+
+#: includes/options.php:134
+msgid "Choose a rating"
+msgstr ""
+
+#: includes/options.php:136
+msgid "5 - Excellent"
+msgstr ""
+
+#: includes/options.php:137
+msgid "4 - Very good"
+msgstr ""
+
+#: includes/options.php:138
+msgid "3 - Good"
+msgstr ""
+
+#: includes/options.php:139
+msgid "2 - Fair"
+msgstr ""
+
+#: includes/options.php:140
+msgid "1 - Poor"
+msgstr ""
+
+#: includes/options.php:143
+msgid "Your review"
+msgstr ""
+
+#: includes/options.php:144
+msgid "I agree that my review may be published"
+msgstr ""
+
+#: includes/options.php:171
+msgid "New message from {site_name}"
+msgstr ""
+
+#: includes/options.php:172
+msgid "Send message"
+msgstr ""
+
+#: includes/options.php:173
+msgid "Thank you! Your message has been sent."
+msgstr ""
+
+#: includes/options.php:174
+msgid "Sorry, your message could not be sent. Please try again later."
+msgstr ""
+
+#: includes/options.php:177
+msgid "I have read and accept the"
+msgstr ""
+
+#: includes/options.php:178
+msgid "privacy policy"
+msgstr ""
+
+#: includes/settings-page.php:27
+msgid "Settings"
+msgstr ""
+
+#: includes/settings-page.php:39 includes/settings-page.php:268
+msgid "AMW Form"
+msgstr ""
+
+#: includes/settings-page.php:96
+msgid "Replace the current fields with this preset? You still need to save afterwards."
+msgstr ""
+
+#: includes/settings-page.php:98
+msgid "You have reached the maximum number of fields."
+msgstr ""
+
+#: includes/settings-page.php:108 includes/settings-page.php:139
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: includes/settings-page.php:155
+msgid "AMW Form test email from %s"
+msgstr ""
+
+#: includes/settings-page.php:156
+msgid "This is a test email sent from the AMW Form settings. If you can read it, messages from the form will reach this address."
+msgstr ""
+
+#: includes/settings-page.php:179
+msgid "Test email handed to WordPress for %s. Check the inbox (and your SMTP plugin log) to confirm it arrived."
+msgstr ""
+
+#: includes/settings-page.php:183
+msgid "The test email could not be sent."
+msgstr ""
+
+#: includes/settings-page.php:215
+msgid "Label"
+msgstr ""
+
+#: includes/settings-page.php:219
+msgid "Type"
+msgstr ""
+
+#: includes/settings-page.php:227
+msgid "Placeholder"
+msgstr ""
+
+#: includes/settings-page.php:228
+msgid "Same as label"
+msgstr ""
+
+#: includes/settings-page.php:232
+msgid "Required"
+msgstr ""
+
+#: includes/settings-page.php:237
+msgid "Options (one per line). The placeholder is shown as the first, empty choice."
+msgstr ""
+
+#: includes/settings-page.php:244
+msgid "Use as email subject"
+msgstr ""
+
+#: includes/settings-page.php:248
+msgid "Move up"
+msgstr ""
+
+#: includes/settings-page.php:249
+msgid "Move down"
+msgstr ""
+
+#: includes/settings-page.php:250
+msgid "Remove"
+msgstr ""
+
+#: includes/settings-page.php:274
+msgid "Settings sections"
+msgstr ""
+
+#: includes/settings-page.php:275
+msgid "Fields"
+msgstr ""
+
+#: includes/settings-page.php:276
+msgid "Email & texts"
+msgstr ""
+
+#: includes/settings-page.php:277
+msgid "Style"
+msgstr ""
+
+#: includes/settings-page.php:278
+msgid "Anti-spam"
+msgstr ""
+
+#: includes/settings-page.php:279
+msgid "Advanced"
+msgstr ""
+
+#: includes/settings-page.php:290
+msgid "Starter presets"
+msgstr ""
+
+#: includes/settings-page.php:297
+msgid "Replaces the field list below. Remember to save."
+msgstr ""
+
+#: includes/settings-page.php:300
+msgid "Form fields"
+msgstr ""
+
+#: includes/settings-page.php:302
+msgid "The privacy consent checkbox and the anti-spam honeypot are always added. A row without a label is ignored when saving."
+msgstr ""
+
+#: includes/settings-page.php:310
+msgid "Add field"
+msgstr ""
+
+#: includes/settings-page.php:319
+msgid "Notification email"
+msgstr ""
+
+#: includes/settings-page.php:322
+msgid "Send messages to"
+msgstr ""
+
+#: includes/settings-page.php:325
+msgid "Leave empty to use the site admin email. Separate several addresses with commas. Delivery quality depends on your SMTP plugin (for example FluentSMTP with logging enabled)."
+msgstr ""
+
+#: includes/settings-page.php:329
+msgid "Email subject"
+msgstr ""
+
+#: includes/settings-page.php:332
+msgid "You can use {site_name}. If a field is marked \"Use as email subject\", its value is added after this text (or replaces {subject}). The visitor email, if the form has one, is set as Reply-To."
+msgstr ""
+
+#: includes/settings-page.php:337
+msgid "Form texts"
+msgstr ""
+
+#: includes/settings-page.php:340
+msgid "Button text"
+msgstr ""
+
+#: includes/settings-page.php:344
+msgid "Success message"
+msgstr ""
+
+#: includes/settings-page.php:347
+msgid "Shown in place of the form after a successful submission."
+msgstr ""
+
+#: includes/settings-page.php:351
+msgid "Thank-you page"
+msgstr ""
+
+#: includes/settings-page.php:354
+msgid "Optional. After a successful send the visitor goes to this page (a full URL or a path of this site). Empty keeps the success message in place. Useful to measure conversions. The form also fires an amw_form_sent event and a dataLayer push. This value is not exported."
+msgstr ""
+
+#: includes/settings-page.php:358
+msgid "Error message"
+msgstr ""
+
+#: includes/settings-page.php:361
+msgid "Shown when the email could not be sent."
+msgstr ""
+
+#: includes/settings-page.php:366
+msgid "Privacy consent"
+msgstr ""
+
+#: includes/settings-page.php:369
+msgid "Checkbox text"
+msgstr ""
+
+#: includes/settings-page.php:373
+msgid "Link text · Page URL"
+msgstr ""
+
+#: includes/settings-page.php:377
+msgid "Leave the URL empty to use the WordPress privacy page (Settings → Privacy), if one is set."
+msgstr ""
+
+#: includes/settings-page.php:385
+msgid "Style preset"
+msgstr ""
+
+#: includes/settings-page.php:388
+msgid "Preset"
+msgstr ""
+
+#: includes/settings-page.php:396
+msgid "\"Inherit from theme\" adds no look of its own: your theme or builder styles the fields and the button."
+msgstr ""
+
+#: includes/settings-page.php:400
+msgid "Labels"
+msgstr ""
+
+#: includes/settings-page.php:404
+msgid "Show labels above the fields"
+msgstr ""
+
+#: includes/settings-page.php:406
+msgid "When unchecked, only placeholders are visible (labels stay available to screen readers)."
+msgstr ""
+
+#: includes/settings-page.php:411
+msgid "Overrides"
+msgstr ""
+
+#: includes/settings-page.php:412
+msgid "Optional. Leave empty to use the preset values."
+msgstr ""
+
+#: includes/settings-page.php:415
+msgid "Button / accent color"
+msgstr ""
+
+#: includes/settings-page.php:419
+msgid "Button text color"
+msgstr ""
+
+#: includes/settings-page.php:423
+msgid "Corner radius"
+msgstr ""
+
+#: includes/settings-page.php:426
+msgid "From 0 (square corners) to 24. Empty = preset default."
+msgstr ""
+
+#: includes/settings-page.php:431
+msgid "Extra CSS"
+msgstr ""
+
+#: includes/settings-page.php:434
+msgid "Custom CSS for the form"
+msgstr ""
+
+#: includes/settings-page.php:437
+msgid "Loaded only on pages with the form, after the plugin styles. Useful classes: .amw-form, .amw-form__field, .amw-form__label, .amw-form__control, .amw-form__submit, .amw-form__status, .amw-form__error."
+msgstr ""
+
+#: includes/settings-page.php:445
+msgid "Built-in protection"
+msgstr ""
+
+#: includes/settings-page.php:447
+msgid "Always active: a hidden honeypot field, a minimum fill time measured in the browser, and limits on attempts and messages per visitor (stored as short-lived salted hashes, never the IP itself). This is lightweight protection, not a security plugin."
+msgstr ""
+
+#: includes/settings-page.php:450
+msgid "Extra check (optional)"
+msgstr ""
+
+#: includes/settings-page.php:453
+msgid "Check type"
+msgstr ""
+
+#: includes/settings-page.php:458
+msgid "None (built-in protection only)"
+msgstr ""
+
+#: includes/settings-page.php:462
+msgid "Simple sum (no third party, no cookies)"
+msgstr ""
+
+#: includes/settings-page.php:466
+msgid "Cloudflare Turnstile (needs the keys below)"
+msgstr ""
+
+#: includes/settings-page.php:469
+msgid "The sum stops basic bots and avoids sending data to Cloudflare, but a targeted bot can solve it. Turnstile is the stronger option. It stays off if a key is missing. The Cloudflare script loads only on pages with the form."
+msgstr ""
+
+#: includes/settings-page.php:474
+msgid "Cloudflare Turnstile keys"
+msgstr ""
+
+#: includes/settings-page.php:475
+msgid "Create a free widget in the Cloudflare dashboard (Turnstile) and paste its keys here."
+msgstr ""
+
+#: includes/settings-page.php:478
+msgid "Site key"
+msgstr ""
+
+#: includes/settings-page.php:482
+msgid "Secret key"
+msgstr ""
+
+#: includes/settings-page.php:484
+msgid "Saved. Leave empty to keep it."
+msgstr ""
+
+#: includes/settings-page.php:488
+msgid "Remove the saved secret key"
+msgstr ""
+
+#: includes/settings-page.php:491
+msgid "The secret key is never shown again after saving."
+msgstr ""
+
+#: includes/settings-page.php:499
+msgid "Usage"
+msgstr ""
+
+#: includes/settings-page.php:502
+msgid "Shortcode"
+msgstr ""
+
+#: includes/settings-page.php:505
+msgid "Paste it in a page, a Divi code or text module, or a widget. The plugin supports one form per site. For several forms use a form builder."
+msgstr ""
+
+#: includes/settings-page.php:510
+msgid "Uninstall"
+msgstr ""
+
+#: includes/settings-page.php:513
+msgid "Delete data"
+msgstr ""
+
+#: includes/settings-page.php:517
+msgid "Delete all plugin settings when the plugin is deleted"
+msgstr ""
+
+#: includes/settings-page.php:519
+msgid "Unchecked by default, so your configuration survives a reinstall. The form does not store messages in the database."
+msgstr ""
+
+#: includes/settings-page.php:558
+msgid "Sends a short email to the recipient set in \"Email & texts\" (or the site admin email) to check that your mail setup works, without filling in the form. Save your settings first if you changed the recipient."
+msgstr ""
+
+#: includes/settings-page.php:562
+msgid "Send test email"
+msgstr ""
+
+#: amw-form.php:Description
+msgid "Lightweight, configurable contact form with starter presets, JSON import/export and optional anti-spam check (simple sum or Cloudflare Turnstile). One form per site. Configurable from the AMW menu → AMW Form."
+msgstr ""
+
+#: includes/settings-page.php
+msgid "The recipient email, the Turnstile keys and the uninstall option are never exported or overwritten."
+msgstr ""
+
+#: includes/settings-page.php
+msgid "Lightweight contact form with starter presets and an optional anti-spam check."
+msgstr ""

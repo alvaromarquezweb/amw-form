@@ -1,0 +1,453 @@
+/* ─────────────────────────────────────────
+   AMW Form - front-end styles
+   Loaded only on pages that render the shortcode.
+   Presets: inherit | minimal | dark | retro
+   Override colours with the CSS variables below
+   (or from the AMW menu → AMW Form → Style).
+───────────────────────────────────────── */
+
+.amw-form {
+	--amw-accent: #111827;
+	--amw-accent-fg: #ffffff;
+	--amw-radius: 6px;
+	--amw-border: #cbd0d6;
+	--amw-bg: #ffffff;
+	--amw-text: inherit;
+	--amw-muted: #6b7280;
+	--amw-error: #b32d2e;
+	--amw-ok: #1a7f37;
+	--amw-gap: 14px;
+	box-sizing: border-box;
+	width: 100%;
+}
+.amw-form *,
+.amw-form *::before,
+.amw-form *::after {
+	box-sizing: border-box;
+}
+
+/* ── Structure (all presets) ── */
+.amw-form__form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--amw-gap);
+	margin: 0;
+}
+.amw-form__form[hidden] {
+	display: none;
+}
+.amw-form__field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+}
+.amw-form__label {
+	font-weight: 600;
+	font-size: .95em;
+}
+.amw-form__control {
+	width: 100%;
+	max-width: 100%;
+	font: inherit;
+	color: inherit;
+	margin: 0;
+}
+.amw-form textarea.amw-form__control {
+	min-height: 120px;
+	resize: vertical;
+}
+.amw-form__check {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	font-size: .95em;
+	line-height: 1.4;
+	cursor: pointer;
+}
+.amw-form__check input[type="checkbox"] {
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+	margin: 2px 0 0;
+}
+.amw-form__check a {
+	text-decoration: underline;
+}
+.amw-form__actions {
+	display: flex;
+}
+
+/* Screen-reader only (labels when placeholders are shown). */
+.amw-sr-only {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Honeypot: off-screen, never display:none (bots detect that). */
+.amw-form__hp {
+	position: absolute !important;
+	left: -9999px;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+}
+
+/* ── Errors and status ── */
+.amw-form__error {
+	color: var(--amw-error);
+	font-size: .85em;
+	min-height: 0;
+}
+.amw-form__error:empty {
+	display: none;
+}
+.amw-form [aria-invalid="true"] {
+	border-color: var(--amw-error) !important;
+}
+.amw-form__status:empty {
+	display: none;
+}
+.amw-form__status {
+	margin: 0 0 var(--amw-gap);
+	padding: 12px 14px;
+	border-radius: var(--amw-radius);
+	border: 1px solid var(--amw-border);
+	font-size: .95em;
+}
+.amw-form__status.is-ok {
+	border-color: var(--amw-ok);
+	color: var(--amw-ok);
+}
+.amw-form__status.is-error {
+	border-color: var(--amw-error);
+	color: var(--amw-error);
+}
+.amw-form__submit[disabled] {
+	opacity: .6;
+	cursor: wait;
+}
+
+/* ── Preset: inherit (the theme styles inputs and the button) ── */
+/* Only structure above applies. */
+
+/* ── Shared button look (minimal, dark, retro) ── */
+.amw-form--minimal .amw-form__submit,
+.amw-form--dark .amw-form__submit,
+.amw-form--retro .amw-form__submit {
+	appearance: none;
+	background: var(--amw-accent);
+	color: var(--amw-accent-fg);
+	border: 1px solid var(--amw-accent);
+	border-radius: var(--amw-radius);
+	padding: .8em 1.6em;
+	font: inherit;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: opacity .15s ease, transform .15s ease;
+}
+.amw-form--minimal .amw-form__submit:hover,
+.amw-form--dark .amw-form__submit:hover,
+.amw-form--retro .amw-form__submit:hover {
+	opacity: .88;
+}
+.amw-form--minimal .amw-form__submit:focus-visible,
+.amw-form--dark .amw-form__submit:focus-visible,
+.amw-form--retro .amw-form__submit:focus-visible {
+	outline: 2px solid var(--amw-accent);
+	outline-offset: 2px;
+}
+
+/* ── Preset: minimal (exact look of the original alvaromarquezweb.com Contact Form 7 form) ── */
+.amw-form--minimal {
+	--amw-accent: #1a3a5c;
+	--amw-accent-fg: #ffffff;
+	--amw-radius: 8px;
+	--amw-border: #d1d5db;
+	--amw-bg: #ffffff;
+	--amw-muted: #6b7280;
+	--amw-gap: 12px;
+}
+.amw-form--minimal .amw-form__label {
+	display: block;
+	margin: 4px 0 6px;
+	font-weight: 600;
+	color: #111827;
+}
+.amw-form--minimal .amw-form__control {
+	display: block;
+	background: var(--amw-bg);
+	color: #111827;
+	border: 1.5px solid var(--amw-border);
+	border-radius: var(--amw-radius);
+	padding: 14px 16px;
+	font-family: inherit;
+	font-size: 15px;
+	line-height: 1.4;
+	margin: 0;
+	transition: border-color .2s, box-shadow .2s;
+}
+.amw-form--minimal .amw-form__control::placeholder {
+	color: var(--amw-muted);
+	opacity: 1;
+}
+.amw-form--minimal .amw-form__control:focus {
+	outline: none;
+	border-color: var(--amw-accent);
+	box-shadow: 0 0 0 3px rgba(26, 58, 92, .12);
+}
+.amw-form--minimal textarea.amw-form__control {
+	min-height: 170px;
+}
+/* GDPR checkbox */
+.amw-form--minimal .amw-form__field--consent {
+	margin: 4px 0 0;
+}
+.amw-form--minimal .amw-form__check {
+	gap: 10px;
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--amw-muted);
+}
+.amw-form--minimal .amw-form__check input[type="checkbox"] {
+	width: 16px;
+	height: 16px;
+	margin: 2px 0 0;
+}
+.amw-form--minimal .amw-form__check a {
+	color: var(--amw-accent);
+	text-decoration: underline;
+}
+/* Submit button: pill, no border */
+.amw-form--minimal .amw-form__submit {
+	border: 0;
+	border-radius: 999px;
+	padding: 14px 32px;
+	font-family: inherit;
+	font-size: 15px;
+	font-weight: 600;
+	transition: background-color .2s;
+}
+.amw-form--minimal .amw-form__submit:hover {
+	opacity: 1;
+	background-color: #142d4a;
+	background-color: color-mix(in srgb, var(--amw-accent) 78%, #000);
+}
+
+/* ── Preset: dark (same palette as AMW Login "Dark") ── */
+.amw-form--dark {
+	--amw-accent: #fafafa;
+	--amw-accent-fg: #0a0a0a;
+	--amw-radius: 8px;
+	--amw-border: #2a2a2a;
+	--amw-bg: #1c1c1c;
+	--amw-muted: #888888;
+	--amw-error: #ff6b6b;
+	--amw-ok: #4ade80;
+	--amw-gap: 12px;
+	color: #fafafa;
+	color-scheme: dark;
+}
+.amw-form--dark .amw-form__label {
+	color: #fafafa;
+}
+.amw-form--dark .amw-form__control {
+	background: var(--amw-bg);
+	color: #fafafa;
+	border: 1px solid var(--amw-border);
+	border-radius: var(--amw-radius);
+	padding: .75em .9em;
+	line-height: 1.4;
+}
+.amw-form--dark .amw-form__control::placeholder {
+	color: var(--amw-muted);
+	opacity: 1;
+}
+.amw-form--dark .amw-form__control:focus {
+	outline: none;
+	border-color: var(--amw-accent);
+	box-shadow: 0 0 0 3px rgba(250, 250, 250, .15);
+}
+.amw-form--dark select.amw-form__control option {
+	background: #1c1c1c;
+	color: #fafafa;
+}
+.amw-form--dark .amw-form__check input[type="checkbox"] {
+	accent-color: var(--amw-accent);
+}
+.amw-form--dark .amw-form__check a {
+	color: inherit;
+	text-decoration: underline;
+}
+.amw-form--dark .amw-form__status {
+	background: #1c1c1c;
+}
+
+/* ── Preset: Retro Space (same palette as "Espacio Retro" in AMW Reservas / AMW Login) ──
+   Black #0d0d0d, surface #121212, text #f1f1f1 and yellow #e0c62e. */
+.amw-form--retro {
+	--amw-accent: #e0c62e;
+	--amw-accent-fg: #0d0d0d;
+	--amw-radius: 6px;
+	--amw-border: #2a2a2a;
+	--amw-bg: #1a1a1a;
+	--amw-muted: #9a9a9a;
+	--amw-error: #f28b82;
+	--amw-ok: #6fbf73;
+	--amw-gap: 12px;
+	color: #f1f1f1;
+	color-scheme: dark;
+}
+.amw-form--retro .amw-form__label {
+	color: #f1f1f1;
+}
+.amw-form--retro .amw-form__control {
+	background: var(--amw-bg);
+	color: #f1f1f1;
+	border: 1px solid var(--amw-border);
+	border-radius: var(--amw-radius);
+	padding: .75em .9em;
+	line-height: 1.4;
+}
+.amw-form--retro .amw-form__control::placeholder {
+	color: var(--amw-muted);
+	opacity: 1;
+}
+.amw-form--retro .amw-form__control:focus {
+	outline: none;
+	border-color: var(--amw-accent);
+	box-shadow: 0 0 0 3px rgba(224, 198, 46, .18);
+}
+.amw-form--retro select.amw-form__control option {
+	background: #1a1a1a;
+	color: #f1f1f1;
+}
+.amw-form--retro .amw-form__check input[type="checkbox"] {
+	accent-color: var(--amw-accent);
+}
+.amw-form--retro .amw-form__check a {
+	color: var(--amw-accent);
+	text-decoration: underline;
+}
+.amw-form--retro .amw-form__submit {
+	padding: .8em 1.8em;
+	font-weight: 700;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+}
+.amw-form--retro .amw-form__submit:hover {
+	opacity: 1;
+	filter: brightness(1.08);
+}
+.amw-form--retro .amw-form__status {
+	background: #1a1a1a;
+}
+
+/* ── Small screens: 16px fields stop iOS Safari from zooming the page on focus ── */
+@media (max-width: 782px) {
+	.amw-form .amw-form__control {
+		font-size: 16px;
+	}
+}
+
+/* Phone: prefix selector + number */
+.amw-form__phone{display:flex;gap:8px}
+.amw-form__phone .amw-form__cc{flex:0 0 auto;width:auto;max-width:42%}
+.amw-form__phone input{flex:1 1 auto;min-width:0}
+
+/* Character counter */
+.amw-form__count{display:block;margin-top:4px;font-size:12px;line-height:1.2;text-align:right;color:inherit;opacity:.6}
+.amw-form__count:empty{display:none}
+
+/* Dropdown: same font family as the rest of the form (the size comes from each preset). */
+.amw-form select.amw-form__control,
+.amw-form select.amw-form__control option {
+	font-family: inherit;
+	font-weight: 400;
+}
+.amw-form--minimal select.amw-form__control option {
+	background: #ffffff;
+	color: #111827;
+}
+/* While the empty first choice is selected, show it like a placeholder. */
+.amw-form--minimal select.amw-form__control:has(option[value=""]:checked),
+.amw-form--dark select.amw-form__control:has(option[value=""]:checked),
+.amw-form--retro select.amw-form__control:has(option[value=""]:checked) {
+	color: var(--amw-muted);
+}
+
+/* Modern browsers (Chromium 135+): style the open list too, so it matches the form.
+   Other browsers keep the native list (its look is decided by the operating system). */
+@supports (appearance: base-select) {
+	.amw-form select.amw-form__control,
+	.amw-form select.amw-form__control::picker(select) {
+		appearance: base-select;
+	}
+	.amw-form select.amw-form__control {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		cursor: pointer;
+	}
+	.amw-form select.amw-form__control::picker-icon {
+		color: var(--amw-muted);
+		transition: rotate .2s;
+	}
+	.amw-form select.amw-form__control:open::picker-icon {
+		rotate: 180deg;
+	}
+	.amw-form select.amw-form__control::picker(select) {
+		box-sizing: border-box;
+		min-width: anchor-size(width);
+		max-height: 280px;
+		margin-top: 4px;
+		padding: 4px;
+		border: 1.5px solid var(--amw-border);
+		border-radius: var(--amw-radius);
+		background: var(--amw-pop-bg, #ffffff);
+		color: var(--amw-pop-fg, #111827);
+		font-family: inherit;
+		font-size: inherit;
+		box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+	}
+	.amw-form select.amw-form__control option {
+		padding: 10px 12px;
+		border-radius: calc(var(--amw-radius) - 3px);
+		background: transparent;
+		color: var(--amw-pop-fg, #111827);
+		cursor: pointer;
+	}
+	.amw-form select.amw-form__control option::checkmark {
+		display: none;
+	}
+	.amw-form select.amw-form__control option:hover,
+	.amw-form select.amw-form__control option:focus {
+		background: var(--amw-pop-hover, rgba(0, 0, 0, .07));
+	}
+	.amw-form select.amw-form__control option:checked {
+		font-weight: 600;
+	}
+	.amw-form--dark {
+		--amw-pop-bg: #1c1c1c;
+		--amw-pop-fg: #fafafa;
+		--amw-pop-hover: rgba(255, 255, 255, .1);
+	}
+	.amw-form--retro {
+		--amw-pop-bg: #1a1a1a;
+		--amw-pop-fg: #f1f1f1;
+		--amw-pop-hover: rgba(224, 198, 46, .16);
+	}
+	.amw-form--inherit {
+		--amw-pop-bg: Canvas;
+		--amw-pop-fg: CanvasText;
+	}
+}

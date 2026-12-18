@@ -1,0 +1,586 @@
+<?php
+/**
+ * AMW Form - front end: shortcode, rendering, submission and mail.
+ *
+ * Usage: [amw_form]
+ *
+ * @package AMW_Form
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+add_shortcode( 'amw_form', 'amw_form_shortcode' );
+add_action( 'wp_enqueue_scripts', 'amw_form_register_assets' );
+
+// Submission endpoints: AJAX (normal path) and admin-post (fallback without JavaScript).
+add_action( 'wp_ajax_amw_form_submit', 'amw_form_ajax' );
+add_action( 'wp_ajax_nopriv_amw_form_submit', 'amw_form_ajax' );
+add_action( 'admin_post_amw_form_submit', 'amw_form_post' );
+add_action( 'admin_post_nopriv_amw_form_submit', 'amw_form_post' );
+
+// ─────────────────────────────────────────────────────────────
+// 1. ASSETS (registered always, enqueued only when the shortcode renders)
+// ─────────────────────────────────────────────────────────────
+
+function amw_form_register_assets() {
+    $css = AMW_FORM_DIR . 'assets/css/form.css';
+    $js  = AMW_FORM_DIR . 'assets/js/form.js';
+
+    wp_register_style(
+        'amw-form',
+        AMW_FORM_URL . 'assets/css/form.css',
+        [],
+        file_exists( $css ) ? filemtime( $css ) : AMW_FORM_VERSION
+    );
+    wp_register_script(
+        'amw-form',
+        AMW_FORM_URL . 'assets/js/form.js',
+        [],
+        file_exists( $js ) ? filemtime( $js ) : AMW_FORM_VERSION,
+        true
+    );
+    wp_register_script(
+        'amw-turnstile',
+        'https://challenges.cloudflare.com/turnstile/v0/api.js',
+        [],
+        null, // Cloudflare serves the latest version from this URL.
+        [ 'strategy' => 'defer', 'in_footer' => true ]
+    );
+}
+
+// ─────────────────────────────────────────────────────────────
+// 2. SHORTCODE
+// ─────────────────────────────────────────────────────────────
+
+function amw_form_shortcode() {
+    static $instance = 0;
+    $instance++;
+
+    $opts = amw_form_get_options();
+    $uid  = 'amw-form-' . $instance;
+
+    wp_enqueue_style( 'amw-form' );
+    wp_enqueue_script( 'amw-form' );
+    if ( 1 === $instance ) {
+        wp_localize_script( 'amw-form', 'amwForm', [
+            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+            'i18n'    => [
+                'sending' => __( 'Sending…', 'amw-form' ),
+                'network' => __( 'Connection error. Please check your connection and try again.', 'amw-form' ),
+            ],
+        ] );
+        if ( '' !== trim( $opts['custom_css'] ) ) {
+            wp_add_inline_style( 'amw-form', $opts['custom_css'] );
+        }
+    }
+
+    $use_turnstile = amw_form_turnstile_active( $opts );
+    if ( $use_turnstile ) {
+        wp_enqueue_script( 'amw-turnstile' );
+    }
+
+    // Result of a submission made without JavaScript.
+    $flash = isset( $_GET['amw_form'] ) ? sanitize_key( wp_unslash( $_GET['amw_form'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    $flash_messages = [
+        'sent'    => [ 'ok', $opts['success_message'] ],
+        'error'   => [ 'error', $opts['error_message'] ],
+        'invalid' => [ 'error', __( 'Please fill in all the required fields correctly.', 'amw-form' ) ],
+    ];
+
+    // Look: preset class plus optional CSS variable overrides.
+    $preset = isset( amw_form_style_presets()[ $opts['style_preset'] ] ) ? $opts['style_preset'] : 'minimal';
+    $vars   = [];
+    if ( sanitize_hex_color( $opts['color_accent'] ) ) {
+        $vars[] = '--amw-accent:' . sanitize_hex_color( $opts['color_accent'] );
+    }
+    if ( sanitize_hex_color( $opts['color_accent_fg'] ) ) {
+        $vars[] = '--amw-accent-fg:' . sanitize_hex_color( $opts['color_accent_fg'] );
+    }
+    if ( '' !== (string) $opts['radius'] ) {
+        $vars[] = '--amw-radius:' . (int) $opts['radius'] . 'px';
+    }
+
+    $privacy_url = $opts['privacy_url'] ? $opts['privacy_url'] : get_privacy_policy_url();
+
+    ob_start();
+    ?>
+    <div class="amw-form amw-form--<?php echo esc_attr( $preset ); ?><?php echo $opts['labels_visible'] ? ' amw-form--labels' : ''; ?>" id="<?php echo esc_attr( $uid ); ?>"<?php echo $vars ? ' style="' . esc_attr( implode( ';', $vars ) ) . '"' : ''; ?>>
+        <div class="amw-form__status<?php echo ( 1 === $instance && isset( $flash_messages[ $flash ] ) ) ? ' is-' . esc_attr( $flash_messages[ $flash ][0] ) : ''; ?>" role="status" aria-live="polite" tabindex="-1"><?php
+            if ( 1 === $instance && isset( $flash_messages[ $flash ] ) ) {
+                echo esc_html( $flash_messages[ $flash ][1] );
+            }
+        ?></div>
+
+        <?php if ( ! ( 1 === $instance && 'sent' === $flash ) ) : ?>
+        <form class="amw-form__form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-amw-form>
+            <input type="hidden" name="action" value="amw_form_submit">
+            <input type="hidden" name="amw_t" value="">
+
+            <?php foreach ( $opts['fields'] as $field ) : ?>
+                <?php amw_form_render_field( $field, $uid, $opts ); ?>
+            <?php endforeach; ?>
+
+            <?php // Honeypot: hidden bait field. Humans never see it; bots fill it in. ?>
+            <div class="amw-form__hp" aria-hidden="true">
+                <label><?php esc_html_e( 'Leave this field empty', 'amw-form' ); ?>
+                    <input type="text" name="amw_website" value="" tabindex="-1" autocomplete="off">
+                </label>
+            </div>
+
+            <div class="amw-form__field amw-form__field--consent">
+                <label class="amw-form__check" for="<?php echo esc_attr( $uid ); ?>-consent">
+                    <input type="checkbox" id="<?php echo esc_attr( $uid ); ?>-consent" name="amw_consent" value="1" required aria-describedby="<?php echo esc_attr( $uid ); ?>-consent-err">
+                    <span>
+                        <?php echo esc_html( $opts['consent_label'] ); ?>
+                        <?php if ( $privacy_url ) : ?>
+                            <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $opts['privacy_link_text'] ); ?><span class="amw-sr-only"> <?php esc_html_e( '(opens in a new tab)', 'amw-form' ); ?></span></a>
+                        <?php else : ?>
+                            <?php echo esc_html( $opts['privacy_link_text'] ); ?>
+                        <?php endif; ?>
+                    </span>
+                </label>
+                <span class="amw-form__error" id="<?php echo esc_attr( $uid ); ?>-consent-err" data-amw-error="consent"></span>
+            </div>
+
+            <?php if ( 'math' === $opts['captcha'] ) : ?>
+                <?php $challenge = amw_form_math_challenge(); ?>
+                <div class="amw-form__field amw-form__field--math">
+                    <label class="amw-form__label" for="<?php echo esc_attr( $uid ); ?>-math" data-amw-math-label><?php echo esc_html( $challenge['label'] ); ?></label>
+                    <input type="text" id="<?php echo esc_attr( $uid ); ?>-math" name="amw_math" class="amw-form__control" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" autocomplete="off" required aria-describedby="<?php echo esc_attr( $uid ); ?>-math-err">
+                    <input type="hidden" name="amw_math_token" value="<?php echo esc_attr( $challenge['token'] ); ?>">
+                    <span class="amw-form__error" id="<?php echo esc_attr( $uid ); ?>-math-err" data-amw-error="math"></span>
+                </div>
+            <?php endif; ?>
+
+            <?php if ( $use_turnstile ) : ?>
+                <div class="cf-turnstile amw-form__turnstile" data-sitekey="<?php echo esc_attr( $opts['turnstile_site_key'] ); ?>"></div>
+            <?php endif; ?>
+
+            <div class="amw-form__actions">
+                <button type="submit" class="amw-form__submit"><?php echo esc_html( $opts['button_text'] ); ?></button>
+            </div>
+        </form>
+        <?php endif; ?>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
+/**
+ * Renders a single field.
+ */
+function amw_form_render_field( $field, $uid, $opts ) {
+    $id       = $field['id'];
+    $type     = $field['type'];
+    $label    = $field['label'];
+    $required = '1' === $field['required'];
+    $dom_id   = $uid . '-' . $id;
+    $name     = 'amw_f[' . $id . ']';
+    $err_id   = $dom_id . '-err';
+    $ph       = '' !== $field['placeholder'] ? $field['placeholder'] : $label;
+    $show_lbl = '1' === $opts['labels_visible'];
+
+    $auto = '';
+    if ( 'email' === $type ) {
+        $auto = 'email';
+    } elseif ( 'tel' === $type ) {
+        $auto = 'tel';
+    } elseif ( 'name' === $id ) {
+        $auto = 'name';
+    }
+
+    $common = ' id="' . esc_attr( $dom_id ) . '" name="' . esc_attr( $name ) . '" class="amw-form__control"'
+        . ( $required ? ' required' : '' )
+        . ' aria-describedby="' . esc_attr( $err_id ) . '"'
+        . ( $auto ? ' autocomplete="' . esc_attr( $auto ) . '"' : '' );
+    ?>
+    <div class="amw-form__field amw-form__field--<?php echo esc_attr( $type ); ?>">
+        <?php if ( 'checkbox' === $type ) : ?>
+            <label class="amw-form__check" for="<?php echo esc_attr( $dom_id ); ?>">
+                <input type="checkbox" value="1" <?php echo $common; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built with esc_attr above. ?>>
+                <span><?php echo esc_html( $label ); ?></span>
+            </label>
+        <?php else : ?>
+            <label class="amw-form__label<?php echo $show_lbl ? '' : ' amw-sr-only'; ?>" for="<?php echo esc_attr( $dom_id ); ?>">
+                <?php echo esc_html( $label ); ?><?php echo ( $required && $show_lbl ) ? ' <span aria-hidden="true">*</span>' : ''; ?>
+            </label>
+            <?php if ( 'textarea' === $type ) : ?>
+                <textarea rows="5" maxlength="<?php echo (int) amw_form_max_length( $field ); ?>" placeholder="<?php echo esc_attr( $ph ); ?>" <?php echo $common; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></textarea>
+                <span class="amw-form__count" aria-hidden="true" data-amw-count></span>
+            <?php elseif ( 'select' === $type ) : ?>
+                <select <?php echo $common; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+                    <option value=""><?php echo esc_html( $ph ); ?></option>
+                    <?php foreach ( amw_form_field_choices( $field ) as $choice ) : ?>
+                        <option value="<?php echo esc_attr( $choice ); ?>"><?php echo esc_html( $choice ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            <?php elseif ( 'tel' === $type ) : ?>
+                <div class="amw-form__phone">
+                    <select name="<?php echo esc_attr( 'amw_cc[' . $id . ']' ); ?>" id="<?php echo esc_attr( $dom_id . '-cc' ); ?>" class="amw-form__control amw-form__cc" aria-label="<?php esc_attr_e( 'Country prefix', 'amw-form' ); ?>" autocomplete="tel-country-code">
+                        <?php foreach ( amw_form_phone_codes() as $iso => $dial ) : ?>
+                            <option value="<?php echo esc_attr( $iso ); ?>"<?php selected( $iso, apply_filters( 'amw_form_default_country', 'ES' ) ); ?>><?php echo esc_html( $iso . ' +' . $dial ); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <input type="tel" inputmode="tel" maxlength="<?php echo (int) amw_form_max_length( $field ); ?>" pattern="[0-9 .\-]{6,15}" placeholder="<?php echo esc_attr( $ph ); ?>" <?php echo $common; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+                </div>
+            <?php else : ?>
+                <input type="<?php echo esc_attr( $type ); ?>" maxlength="<?php echo (int) amw_form_max_length( $field ); ?>" placeholder="<?php echo esc_attr( 'date' === $type ? '' : $ph ); ?>" <?php echo ( 'number' === $type ) ? 'inputmode="numeric" min="0" ' : ''; ?><?php echo 'email' === $type ? 'pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}" title="name@example.com" ' : ''; ?><?php echo $common; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+            <?php endif; ?>
+        <?php endif; ?>
+        <span class="amw-form__error" id="<?php echo esc_attr( $err_id ); ?>" data-amw-error="<?php echo esc_attr( $id ); ?>"></span>
+    </div>
+    <?php
+}
+
+/**
+ * Choices of a dropdown field as a clean array.
+ */
+function amw_form_field_choices( $field ) {
+    if ( empty( $field['options'] ) ) {
+        return [];
+    }
+    return array_values( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', $field['options'] ) ), 'strlen' ) );
+}
+
+/**
+ * Simple sum challenge, stateless: the expected answer is bound to a signed, expiring token,
+ * so it works on cached pages and nothing is stored in the database.
+ *
+ * @return array { label: string, token: string }
+ */
+function amw_form_math_challenge() {
+    $a   = wp_rand( 2, 9 );
+    $b   = wp_rand( 2, 9 );
+    $ts  = time();
+    return [
+        /* translators: 1: first number, 2: second number */
+        'label' => sprintf( __( 'What is %1$d + %2$d?', 'amw-form' ), $a, $b ),
+        'token' => $ts . '.' . hash_hmac( 'sha256', $ts . '|' . ( $a + $b ), wp_salt( 'auth' ) ),
+    ];
+}
+
+/**
+ * Checks the posted answer. Returns '' when correct, or an error message.
+ */
+function amw_form_math_check( $post ) {
+    $answer = trim( amw_form_str( $post, 'amw_math' ) );
+    $token  = amw_form_str( $post, 'amw_math_token' );
+    if ( '' === $answer || ! preg_match( '/^\d{1,3}$/', $answer ) ) {
+        return __( 'Please solve the sum.', 'amw-form' );
+    }
+    if ( ! preg_match( '/^(\d{9,12})\.([a-f0-9]{64})$/', $token, $m ) ) {
+        return __( 'The check expired. Please try again.', 'amw-form' );
+    }
+    $ttl = (int) apply_filters( 'amw_form_math_ttl', 12 * HOUR_IN_SECONDS );
+    $age = time() - (int) $m[1];
+    if ( $age < 0 || $age > $ttl ) {
+        return __( 'The check expired. Please try again.', 'amw-form' );
+    }
+    $expected = hash_hmac( 'sha256', $m[1] . '|' . (int) $answer, wp_salt( 'auth' ) );
+    return hash_equals( $expected, $m[2] ) ? '' : __( 'Wrong answer. Please try again.', 'amw-form' );
+}
+
+function amw_form_turnstile_active( $opts ) {
+    return '1' === $opts['turnstile_on'] && '' !== $opts['turnstile_site_key'] && '' !== $opts['turnstile_secret'];
+}
+
+// ─────────────────────────────────────────────────────────────
+// 3. SUBMISSION
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * AJAX endpoint (normal path).
+ */
+function amw_form_ajax() {
+    $result = amw_form_process( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- public form: protected by honeypot, timing, rate limit and optional Turnstile (a nonce would break on cached pages).
+    wp_send_json( $result );
+}
+
+/**
+ * admin-post endpoint (fallback when JavaScript is off). Redirects back to the page.
+ */
+function amw_form_post() {
+    $result = amw_form_process( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+
+    if ( $result['ok'] ) {
+        $flag = 'sent';
+    } elseif ( ! empty( $result['errors'] ) ) {
+        $flag = 'invalid';
+    } else {
+        $flag = 'error';
+    }
+
+    // Thank-you page configured by the admin (only reached after a successful send).
+    if ( $result['ok'] && '' !== $result['redirect'] ) {
+        wp_redirect( $result['redirect'] ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- URL set by an administrator.
+        exit;
+    }
+
+    $back = wp_get_referer();
+    $back = $back ? $back : home_url( '/' );
+    $back = add_query_arg( 'amw_form', $flag, remove_query_arg( 'amw_form', $back ) );
+
+    wp_safe_redirect( $back . '#amw-form-1' );
+    exit;
+}
+
+/**
+ * Thank-you page URL (absolute) or an empty string.
+ */
+function amw_form_redirect_url( $opts ) {
+    $url = isset( $opts['redirect_url'] ) ? (string) $opts['redirect_url'] : '';
+    if ( '' === $url ) {
+        return '';
+    }
+    if ( 0 === strpos( $url, '/' ) ) {
+        $url = home_url( $url );
+    }
+    return preg_match( '#^https?://#i', $url ) ? $url : '';
+}
+
+/**
+ * Validates and sends. Receives the unslashed POST data.
+ *
+ * @return array { ok: bool, message: string, errors: array<string,string> }
+ */
+function amw_form_process( $post ) {
+    $opts   = amw_form_get_options();
+    $fail   = function ( $message, $errors = [] ) {
+        return [ 'ok' => false, 'message' => $message, 'errors' => $errors ];
+    };
+    $ok_msg = [ 'ok' => true, 'message' => $opts['success_message'], 'errors' => [], 'redirect' => amw_form_redirect_url( $opts ) ];
+
+    // 1. Honeypot: pretend success so bots learn nothing.
+    if ( ! empty( $post['amw_website'] ) ) {
+        return $ok_msg;
+    }
+
+    // 2. Cheap flood guard on ALL attempts (valid or not), so bots cannot hammer the endpoint
+    //    or force endless Turnstile verification requests. Generous: real visitors never hit it.
+    if ( ! amw_form_allow( 'at', (int) apply_filters( 'amw_form_attempt_limit', 30 ) ) ) {
+        return $fail( __( 'Too many messages in a short time. Please try again later.', 'amw-form' ) );
+    }
+
+    // 2b. Minimum fill time (measured in the browser; absent without JavaScript).
+    $elapsed = ( isset( $post['amw_t'] ) && is_scalar( $post['amw_t'] ) ) ? (string) $post['amw_t'] : '';
+    if ( '' !== $elapsed ) {
+        $min = (int) apply_filters( 'amw_form_min_time_ms', 3000 );
+        if ( (int) $elapsed < $min ) {
+            return $fail( __( 'Please wait a moment and send the form again.', 'amw-form' ) );
+        }
+    }
+
+    // 3. Cloudflare Turnstile (optional).
+    if ( amw_form_turnstile_active( $opts ) ) {
+        $token = sanitize_text_field( amw_form_str( $post, 'cf-turnstile-response' ) );
+        if ( '' === $token ) {
+            return $fail( __( 'Please complete the anti-spam check.', 'amw-form' ) );
+        }
+        $resp = wp_remote_post( 'https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+            'timeout' => 10,
+            'body'    => [
+                'secret'   => $opts['turnstile_secret'],
+                'response' => $token,
+                'remoteip' => amw_form_client_ip(),
+            ],
+        ] );
+        $body = is_wp_error( $resp ) ? null : json_decode( wp_remote_retrieve_body( $resp ), true );
+        if ( empty( $body['success'] ) ) {
+            return $fail( __( 'The anti-spam check failed. Please try again.', 'amw-form' ) );
+        }
+    }
+
+    // 3b. Simple sum (alternative to Turnstile). On failure a fresh challenge is returned.
+    if ( 'math' === $opts['captcha'] ) {
+        $math_error = amw_form_math_check( $post );
+        if ( '' !== $math_error ) {
+            $res              = $fail( $math_error, [ 'math' => $math_error ] );
+            $res['challenge'] = amw_form_math_challenge();
+            return $res;
+        }
+    }
+
+    // 4. Field validation.
+    $input  = isset( $post['amw_f'] ) && is_array( $post['amw_f'] ) ? $post['amw_f'] : [];
+    $values = [];
+    $errors = [];
+
+    foreach ( $opts['fields'] as $field ) {
+        $id       = $field['id'];
+        $type     = $field['type'];
+        $required = '1' === $field['required'];
+        $raw      = isset( $input[ $id ] ) && is_scalar( $input[ $id ] ) ? (string) $input[ $id ] : '';
+
+        $value = 'textarea' === $type ? sanitize_textarea_field( $raw ) : sanitize_text_field( $raw );
+        $maxlen = amw_form_max_length( $field );
+        $value  = function_exists( 'mb_substr' ) ? mb_substr( $value, 0, $maxlen ) : substr( $value, 0, $maxlen );
+
+        if ( 'checkbox' === $type ) {
+            $value = '1' === $raw ? '1' : '';
+        }
+
+        if ( '' === $value ) {
+            if ( $required ) {
+                $errors[ $id ] = __( 'This field is required.', 'amw-form' );
+            }
+            $values[ $id ] = '';
+            continue;
+        }
+
+        switch ( $type ) {
+            case 'email':
+                if ( ! is_email( $value ) || ! preg_match( '/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/', $value ) ) {
+                    $errors[ $id ] = __( 'Enter a valid email address.', 'amw-form' );
+                }
+                break;
+            case 'tel':
+                $digits = preg_replace( '/\D/', '', $value );
+                $codes  = amw_form_phone_codes();
+                $iso    = ( isset( $post['amw_cc'] ) && is_array( $post['amw_cc'] ) ) ? amw_form_str( $post['amw_cc'], $id ) : '';
+                if ( ! preg_match( '/^[0-9 .\-]+$/', $value ) || strlen( $digits ) < 6 || strlen( $digits ) > 12 || ! isset( $codes[ $iso ] ) ) {
+                    $errors[ $id ] = __( 'Enter a valid phone number.', 'amw-form' );
+                } else {
+                    $value = '+' . $codes[ $iso ] . ' ' . $digits;
+                }
+                break;
+            case 'number':
+                if ( ! is_numeric( $value ) ) {
+                    $errors[ $id ] = __( 'Enter a valid number.', 'amw-form' );
+                }
+                break;
+            case 'date':
+                $parts = explode( '-', $value );
+                if ( 3 !== count( $parts ) || ! ctype_digit( implode( '', $parts ) ) || ! checkdate( (int) $parts[1], (int) $parts[2], (int) $parts[0] ) ) {
+                    $errors[ $id ] = __( 'Enter a valid date.', 'amw-form' );
+                }
+                break;
+            case 'select':
+                if ( ! in_array( $value, amw_form_field_choices( $field ), true ) ) {
+                    $errors[ $id ] = __( 'Choose one of the options.', 'amw-form' );
+                }
+                break;
+        }
+        $values[ $id ] = $value;
+    }
+
+    // Privacy consent is always required.
+    if ( '1' !== amw_form_str( $post, 'amw_consent' ) ) {
+        $errors['consent'] = __( 'You must accept the privacy policy.', 'amw-form' );
+    }
+
+    if ( $errors ) {
+        return $fail( __( 'Please check the highlighted fields.', 'amw-form' ), $errors );
+    }
+
+    // 5. Rate limit on messages actually sent (per hashed IP, short lived).
+    if ( ! amw_form_allow( 'send', (int) apply_filters( 'amw_form_rate_limit', 5 ) ) ) {
+        return $fail( __( 'Too many messages in a short time. Please try again later.', 'amw-form' ) );
+    }
+
+    // 6. Send.
+    if ( ! amw_form_send_mail( $opts, $values ) ) {
+        return $fail( $opts['error_message'] );
+    }
+
+    return $ok_msg;
+}
+
+/**
+ * Simple fixed-window counter per visitor. Returns false when the limit is reached.
+ * Stores only a salted hash of the IP, in a transient that expires after 10 minutes.
+ * A limit of 0 (or an unknown IP) disables the check.
+ */
+function amw_form_allow( $bucket, $limit ) {
+    $ip = amw_form_client_ip();
+    if ( $limit <= 0 || '' === $ip ) {
+        return true;
+    }
+    $key   = 'amw_form_rl_' . $bucket . '_' . md5( wp_salt() . $ip );
+    $count = (int) get_transient( $key );
+    if ( $count >= $limit ) {
+        return false;
+    }
+    set_transient( $key, $count + 1, 10 * MINUTE_IN_SECONDS );
+    return true;
+}
+
+/**
+ * Client IP. Uses REMOTE_ADDR only; behind a proxy use the amw_form_client_ip filter.
+ */
+function amw_form_client_ip() {
+    $ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+    return (string) apply_filters( 'amw_form_client_ip', $ip );
+}
+
+/**
+ * Builds and sends the notification email.
+ */
+function amw_form_send_mail( $opts, $values ) {
+    $to = '' !== trim( $opts['to_email'] ) ? $opts['to_email'] : get_option( 'admin_email' );
+
+    $site    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+    $subject = str_replace( '{site_name}', $site, $opts['subject'] );
+
+    // Optional field marked as "Use as email subject": replaces {subject}, or is appended.
+    $topic = '';
+    foreach ( $opts['fields'] as $field ) {
+        if ( ! empty( $field['subject'] ) && '1' === $field['subject'] && ! empty( $values[ $field['id'] ] ) ) {
+            $topic = (string) $values[ $field['id'] ];
+            break;
+        }
+    }
+    if ( false !== strpos( $subject, '{subject}' ) ) {
+        $subject = str_replace( '{subject}', $topic, $subject );
+    } elseif ( '' !== $topic ) {
+        $subject .= ': ' . $topic;
+    }
+    $subject = trim( preg_replace( '/\s+/', ' ', $subject ) );
+    $subject = function_exists( 'mb_substr' ) ? mb_substr( $subject, 0, 200 ) : substr( $subject, 0, 200 );
+
+    $lines = [];
+    foreach ( $opts['fields'] as $field ) {
+        $id    = $field['id'];
+        $value = isset( $values[ $id ] ) ? $values[ $id ] : '';
+        if ( 'checkbox' === $field['type'] ) {
+            $value = '1' === $value ? __( 'Yes', 'amw-form' ) : __( 'No', 'amw-form' );
+        }
+        if ( '' === $value ) {
+            $value = '-';
+        }
+        $lines[] = 'textarea' === $field['type']
+            ? $field['label'] . ":\n" . $value
+            : $field['label'] . ': ' . $value;
+    }
+
+    $page = wp_get_referer();
+    $body = implode( "\n\n", $lines )
+        . "\n\n--\n"
+        . __( 'Privacy policy accepted: yes', 'amw-form' ) . "\n"
+        . ( $page ? __( 'Sent from:', 'amw-form' ) . ' ' . esc_url_raw( $page ) . "\n" : '' );
+
+    // Reply-To: first valid email field (and the "name" field, if any).
+    $headers = [ 'Content-Type: text/plain; charset=UTF-8' ];
+    foreach ( $opts['fields'] as $field ) {
+        if ( 'email' === $field['type'] && ! empty( $values[ $field['id'] ] ) && is_email( $values[ $field['id'] ] ) ) {
+            $reply = $values[ $field['id'] ];
+            $who   = isset( $values['name'] ) ? trim( preg_replace( '/[<>",;:@\r\n]+/', ' ', $values['name'] ) ) : '';
+            $headers[] = 'Reply-To: ' . ( $who ? $who . ' <' . $reply . '>' : $reply );
+            break;
+        }
+    }
+
+    $sent = wp_mail( $to, $subject, $body, $headers );
+
+    if ( $sent ) {
+        /**
+         * Fires after the message was handed to wp_mail() successfully.
+         *
+         * @param array $values Sanitised values keyed by field id.
+         * @param array $opts   Plugin options.
+         */
+        do_action( 'amw_form_sent', $values, $opts );
+    }
+    return $sent;
+}
